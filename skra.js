@@ -6,6 +6,9 @@ const connectButton = document.getElementById('connectButton');
 const balanceButton = document.getElementById('balanceButton');
 const fundButton = document.getElementById('fundButton');
 const ethAmountInput = document.getElementById('ethAmount');
+const fundingAddressInput = document.getElementById('fundingAddress');
+const getAmountButton = document.getElementById('getAmountButton');
+const fundedAmountDiv = document.getElementById('fundedAmount');
 
 
 
@@ -74,6 +77,8 @@ async function fund() {
 fundButton.onclick = fund
 balanceButton.onclick = getBalance;
 
+getAmountButton.onclick = getAddressToAmountFunded;
+
 
 async function getBalance() {
     if (typeof window.ethereum !== 'undefined') {
@@ -84,6 +89,39 @@ async function getBalance() {
             address: contractAddress,
         });
         console.log(formatEther(balance));
+    }
+}
+
+
+async function getAddressToAmountFunded() {
+    const fundingAddress = fundingAddressInput.value.trim();
+    if (!fundingAddress) {
+        fundedAmountDiv.innerText = 'Enter an address';
+        return;
+    }
+    if (typeof window.ethereum === 'undefined') {
+        fundedAmountDiv.innerText = 'Install MetaMask';
+        return;
+    }
+
+    publicClient = createPublicClient({
+        transport: custom(window.ethereum)
+    });
+
+    try {
+        const result = await publicClient.readContract({
+            address: contractAddress,
+            abi: abi,
+            functionName: 'getAddressToAmountFunded',
+            args: [fundingAddress],
+        });
+        // result is a bigint (wei)
+        const amountInEth = formatEther(result);
+        fundedAmountDiv.innerText = `${amountInEth} ETH`;
+        console.log('funded amount (wei):', result.toString());
+    } catch (err) {
+        console.error(err);
+        fundedAmountDiv.innerText = 'Error reading funded amount';
     }
 }
 
